@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR-Code Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #194666 0%, #23628f 60%, #1a3a52 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Segoe UI', sans-serif; padding: 24px;
+  }
+  .card {
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(219,192,120,0.35);
+    border-radius: 20px; padding: 40px 36px 36px;
+    width: 100%; max-width: 440px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+    backdrop-filter: blur(10px);
+  }
+  .logo { text-align: center; margin-bottom: 28px; }
+  .logo h1 {
+    font-size: 2rem; color: #DBC078; letter-spacing: 2px;
+    font-weight: 800; text-transform: uppercase; font-family: 'Georgia', serif;
+  }
+  .logo p {
+    font-size: 0.75rem; color: rgba(219,192,120,0.6);
+    letter-spacing: 4px; text-transform: uppercase; margin-top: 2px;
+  }
+  label {
+    display: block; color: #DBC078; font-size: 0.82rem;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 8px; font-weight: 600;
+  }
+  input[type="text"] {
+    width: 100%; padding: 14px 16px;
+    background: rgba(255,255,255,0.08);
+    border: 1.5px solid rgba(219,192,120,0.4);
+    border-radius: 10px; color: #fff; font-size: 1rem;
+    outline: none; transition: border 0.2s; margin-bottom: 8px;
+  }
+  input[type="text"]:focus { border-color: #DBC078; background: rgba(255,255,255,0.12); }
+  input::placeholder { color: rgba(255,255,255,0.35); }
+  .error { color: #ff6b6b; font-size: 0.82rem; margin-bottom: 12px; display: none; min-height: 20px; }
+  button {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #DBC078, #d0ad50);
+    color: #194666; font-size: 1rem; font-weight: 800;
+    letter-spacing: 2px; text-transform: uppercase;
+    border: none; border-radius: 10px; cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s; margin-bottom: 12px;
+  }
+  button:hover { opacity: 0.9; transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  #dlBtn {
+    background: transparent;
+    border: 1.5px solid rgba(219,192,120,0.5);
+    color: #DBC078; font-weight: 600; display: none;
+  }
+  #dlBtn:hover { background: rgba(219,192,120,0.08); }
+  .qr-area {
+    display: none; flex-direction: column;
+    align-items: center; margin-top: 28px;
+    padding-top: 28px; border-top: 1px solid rgba(219,192,120,0.2);
+  }
+  #qr-wrap {
+    background: #fff; padding: 14px; border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3); margin-bottom: 18px;
+    line-height: 0;
+  }
+  #qr-wrap img, #qr-wrap canvas { display: block; }
+  .qr-url {
+    color: rgba(255,255,255,0.5); font-size: 0.78rem;
+    word-break: break-all; text-align: center;
+    margin-bottom: 16px; max-width: 300px;
+  }
+  .success-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(219,192,120,0.12);
+    border: 1px solid rgba(219,192,120,0.3);
+    color: #DBC078; padding: 6px 14px; border-radius: 20px;
+    font-size: 0.78rem; letter-spacing: 1px; margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <h1>QR Generator</h1>
+    <p>URL zu QR-Code</p>
+  </div>
+
+  <label for="urlInput">Website-URL eingeben</label>
+  <input type="text" id="urlInput" placeholder="https://www.beispiel.de"
+    onkeydown="if(event.key==='Enter')generate()" />
+  <div class="error" id="errMsg"></div>
+
+  <button onclick="generate()">QR-Code erstellen</button>
+  <button id="dlBtn" onclick="download()">⬇ Als PNG herunterladen</button>
+
+  <div class="qr-area" id="qrArea">
+    <div class="success-badge">✓ QR-Code erstellt</div>
+    <div id="qr-wrap"><div id="qr-inner"></div></div>
+    <div class="qr-url" id="qrUrl"></div>
+  </div>
+</div>
+
+<script>
+let currentUrl = '';
+
+function generate() {
+  let url = document.getElementById('urlInput').value.trim();
+  const err = document.getElementById('errMsg');
+
+  if (!url) {
+    err.textContent = 'Bitte eine URL eingeben.';
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  currentUrl = url;
+
+  // Clear previous QR
+  const inner = document.getElementById('qr-inner');
+  inner.innerHTML = '';
+
+  new QRCode(inner, {
+    text: url,
+    width: 220,
+    height: 220,
+    colorDark: '#194666',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  document.getElementById('qrUrl').textContent = url;
+  document.getElementById('qrArea').style.display = 'flex';
+  document.getElementById('dlBtn').style.display = 'block';
+}
+
+function download() {
+  // qrcodejs renders a canvas (and img fallback) — grab the canvas
+  const canvas = document.querySelector('#qr-inner canvas');
+  if (!canvas) {
+    // fallback: use the img src
+    const img = document.querySelector('#qr-inner img');
+    if (img) {
+      const a = document.createElement('a');
+      a.href = img.src;
+      a.download = 'qrcode.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    return;
+  }
+  canvas.toBlob(function(blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'qrcode.png';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
+  }, 'image/png');
+}
+</script>
+</body>
+</html>
